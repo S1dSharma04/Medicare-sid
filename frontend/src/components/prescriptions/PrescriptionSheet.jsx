@@ -1,0 +1,118 @@
+import { HeartPulse } from 'lucide-react';
+import { StatusBadge } from '../ui/Badge.jsx';
+import { formatTime, rxCode, istDate, longDate } from '../../utils/format.js';
+
+function Row({ label, children }) {
+  return (
+    <p className="text-sm">
+      <span className="text-slate-500">{label}: </span>
+      {children || '—'}
+    </p>
+  );
+}
+
+// Laid out like a printed Rx pad; the page's print stylesheet hides everything around it.
+export default function PrescriptionSheet({ rx }) {
+  const { doctor, patient, appointment } = rx;
+
+  return (
+    <article className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 print:rounded-none print:border-0 print:p-0">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand-600 pb-4">
+        <div>
+          <p className="flex items-center gap-2 text-lg font-semibold text-brand-700">
+            <HeartPulse className="h-5 w-5" /> MediCare Hospital
+          </p>
+          <p className="mt-2 font-semibold">{doctor.name}</p>
+          <p className="text-sm text-slate-600">{doctor.qualifications}</p>
+          <p className="text-sm text-slate-600">{doctor.specialization}</p>
+        </div>
+        <div className="text-right text-sm">
+          <p className="font-mono font-semibold">{rxCode(rx.id)}</p>
+          <p className="text-slate-500">Issued {longDate(istDate(rx.createdAt))}</p>
+        </div>
+      </header>
+
+      <section className="grid gap-x-8 gap-y-1 border-b border-slate-100 py-4 sm:grid-cols-2">
+        <Row label="Patient">
+          <span className="font-medium">{patient.name}</span>
+          {(patient.age || patient.gender) && ` · ${[patient.age && `${patient.age} yrs`, patient.gender].filter(Boolean).join(', ')}`}
+        </Row>
+        <Row label="Visit">
+          {longDate(appointment.date)}, {formatTime(appointment.time)}
+        </Row>
+        <Row label="Blood group">{patient.bloodGroup}</Row>
+        <Row label="Allergies">
+          {patient.allergies ? <span className="font-medium text-red-600">{patient.allergies}</span> : 'None recorded'}
+        </Row>
+        {appointment.reason && (
+          <div className="sm:col-span-2">
+            <Row label="Complaint">{appointment.reason}</Row>
+          </div>
+        )}
+      </section>
+
+      <section className="py-4">
+        <p className="mb-2 font-serif text-2xl font-semibold text-brand-700">℞</p>
+        <div className="-mx-2 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="border-b border-slate-200 text-xs uppercase text-slate-400">
+              <tr>
+                <th className="px-2 py-2 font-medium">#</th>
+                <th className="px-2 py-2 font-medium">Medicine</th>
+                <th className="px-2 py-2 font-medium">Dose</th>
+                <th className="px-2 py-2 font-medium">Frequency</th>
+                <th className="px-2 py-2 font-medium">Duration</th>
+                <th className="px-2 py-2 text-right font-medium">Qty</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rx.items.map((item, i) => (
+                <tr key={item.id}>
+                  <td className="px-2 py-2.5 text-slate-400">{i + 1}</td>
+                  <td className="px-2 py-2.5">
+                    <span className="font-medium">{item.medicine.name}</span>
+                    <span className="block text-xs text-slate-400">{item.medicine.category}</span>
+                  </td>
+                  <td className="px-2 py-2.5">{item.dose}</td>
+                  <td className="px-2 py-2.5">{item.frequency}</td>
+                  <td className="px-2 py-2.5">{item.duration}</td>
+                  <td className="px-2 py-2.5 text-right">{item.quantity}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {rx.labTests.length > 0 && (
+        <section className="border-t border-slate-100 py-4">
+          <p className="mb-2 text-sm font-medium">Investigations</p>
+          <ul className="space-y-1.5 text-sm">
+            {rx.labTests.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{t.name}</span>
+                <span className="text-slate-500">on {longDate(t.date)}</span>
+                <span className="print:hidden"><StatusBadge status={t.status} /></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {rx.notes && (
+        <section className="rounded-lg bg-slate-50 p-4 text-sm print:border print:border-slate-200 print:bg-white">
+          <p className="font-medium">Advice</p>
+          <p className="mt-1 whitespace-pre-line text-slate-700">{rx.notes}</p>
+        </section>
+      )}
+
+      <footer className="mt-10 flex items-end justify-between gap-4 text-sm">
+        <p className="text-xs text-slate-400">Generated by MediCare. Valid without a physical signature.</p>
+        <div className="text-center">
+          <div className="mb-1 w-48 border-b border-slate-400" />
+          <p className="font-medium">{doctor.name}</p>
+        </div>
+      </footer>
+    </article>
+  );
+}
