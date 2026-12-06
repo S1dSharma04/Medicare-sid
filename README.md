@@ -1,6 +1,11 @@
 # MediCare
 
-**Live demo:** https://medicare-sid.onrender.com (Render free plan: the first visit after 15 quiet minutes takes about a minute to wake up). Demo logins are [below](#demo-logins).
+Live on Render (free plan, so the first visit after 15 quiet minutes takes about a minute to wake up):
+
+- Website (React + Vite build): https://medicare-sid.onrender.com
+- Backend API: https://medicare-sid.onrender.com/api (health check: https://medicare-sid.onrender.com/health)
+
+Sign in with any of the [demo logins](#demo-logins).
 
 A hospital and pharmacy management system with four roles:
 - **Patients** find a doctor, book a slot, read their prescriptions, order medicines and book lab tests.
@@ -240,23 +245,29 @@ The full API is in [docs/api.md](docs/api.md) and the schema in [docs/er-diagram
 
 ## Edge cases
 
-- **Two patients book the same slot at the same moment.** The partial unique index accepts one insert. The other request gets 409 "Slot already booked, please pick another", and the booking page reloads the slots so the taken one shows as Booked.
-- **A doctor is deactivated after patients have booked.** Deactivation sets `is_active` on the account and `is_available` on the profile:
-  - The doctor disappears from search.
-  - New bookings and reschedules to them return 404.
-  - Their next request is rejected, because the auth middleware re-reads the user on every request.
-  - Existing appointments are kept, not silently cancelled. Patients still see them, and an admin can cancel them from Appointments.
-- **Deleting a medicine that appears on prescriptions.** Delete is a soft delete (`is_active = false`). Old prescriptions and orders still show it, but it disappears from the catalogue, can't be prescribed or ordered, and a pharmacist can restore it.
-- **Account deletion versus history.** Users are never hard-deleted; they are deactivated. Foreign keys from appointments, prescriptions and orders use `ON DELETE RESTRICT`, so history can't lose the rows it points to. An admin can't deactivate their own account.
-- **Other cases handled:**
-  - Booking a past time.
-  - Booking on the doctor's off day.
-  - Ordering from a stale cart, where someone else bought the stock first.
-  - Ordering an expired medicine.
-  - Cancelling a delivered order.
-  - Collecting a lab sample before its booking date.
-  - Uploading a file that isn't a PDF, or is over 5 MB.
-  - CSV cells starting with `=`, `+`, `-` or `@`, which are escaped so Excel doesn't run them as formulas.
+Two patients book the same slot at the same moment: the partial unique index accepts one insert. The other request gets 409 "Slot already booked, please pick another", and the booking page reloads the slots so the taken one shows as Booked.
+
+A doctor is deactivated after patients have booked: deactivation sets `is_active` on the account and `is_available` on the profile. The doctor drops out of search, new bookings and reschedules to them return 404, and their own next request is rejected because the auth middleware re-reads the user every time. Existing appointments are kept rather than silently cancelled. Patients still see them, and an admin can cancel them from Appointments.
+
+Deleting a medicine that appears on prescriptions: delete is a soft delete (`is_active = false`). Old prescriptions and orders still show the medicine, but it leaves the catalogue, can't be prescribed or ordered, and a pharmacist can restore it.
+
+Account deletion versus history: users are never hard-deleted, only deactivated. Appointments, prescriptions and orders point at users through `ON DELETE RESTRICT` foreign keys, so history can't lose its rows. An admin also can't deactivate their own account.
+
+Smaller ones that are handled too:
+- booking a past time, or on the doctor's off day
+- ordering from a stale cart after someone else bought the stock
+- ordering an expired medicine, or cancelling a delivered order
+- collecting a lab sample before its booking date
+- uploading a report that isn't a PDF or is over 5 MB
+- CSV cells starting with `=`, `+`, `-` or `@` (escaped so Excel doesn't run them as formulas)
+
+## Decisions worth explaining
+
+- I let the database stop double booking instead of checking first in code. A "SELECT, then INSERT" check has a gap between the two steps where another request can slip in; a partial unique index has no gap. Cancelled rows are left out of the index so a cancelled slot can be booked again.
+- Stock is taken with one conditional `UPDATE` per line for the same reason. Reading the stock, then writing it back, would let two orders sell the same last strip.
+- Lab report PDFs live in the database. It makes the rows bigger, but the dump the reviewers restore then contains working reports, and there's no upload folder to back up.
+- The seed builds its data around today's date. A fixed date would leave "today's queue" and the 7-day charts empty a week after the dump was taken.
+- In production one Render service runs the API and serves the built frontend. One URL means no CORS setup and nothing to keep in sync between two deployments.
 
 ## Deploying
 
@@ -282,11 +293,11 @@ Things to know about the free plan:
 
 ## Limitations
 
-- **Revenue uses current fees.** An appointment doesn't store the fee at booking time, so consultation revenue uses each doctor's current fee. If a fee changes, past revenue changes with it.
-- **No payments, SMS or email.** These are out of scope. Orders are paid at the pharmacy counter.
-- **No password reset.** Users change their own password from Profile, and there is no "forgot password" flow.
-- **Login sessions.** The token is kept in `localStorage` and lasts 1 day, with no refresh token.
-- **One hospital, one time zone.** Times are Indian Standard Time.
-- **No lab technician role.** The admin collects samples and uploads lab reports.
-- **Report size.** Reports live in the database, with a limit of 5 MB each.
-- **No automated test suite** is committed to the repo.
+- An appointment doesn't store the fee at booking time, so consultation revenue uses each doctor's current fee. Change a fee and past revenue changes with it. Snapshotting the fee on the appointment would fix this.
+- No payments, SMS or email; they were out of scope. Orders are paid at the pharmacy counter.
+- No "forgot password" flow. Users can change their password from Profile.
+- The login token sits in `localStorage` and lasts a day, with no refresh token.
+- One hospital, one time zone (IST).
+- There's no lab technician role, so the admin collects samples and uploads reports.
+- Reports are capped at 5 MB each, since they're stored in the database.
+- No automated test suite is committed to the repo.

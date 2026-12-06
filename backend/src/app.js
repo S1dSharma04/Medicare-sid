@@ -23,6 +23,14 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', time: new Date().toISOString() });
 });
 
+app.get('/api', (req, res) => {
+  res.json({
+    name: 'MediCare API',
+    health: '/health',
+    docs: 'https://github.com/S1dSharma04/Medicare-sid/blob/main/docs/api.md',
+  });
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/doctors', doctorRoutes);
