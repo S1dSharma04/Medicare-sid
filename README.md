@@ -1,5 +1,7 @@
 # MediCare
 
+**Live demo:** https://medicare-sid.onrender.com (Render free plan: the first visit after 15 quiet minutes takes about a minute to wake up). Demo logins are [below](#demo-logins).
+
 A hospital and pharmacy management system with four roles:
 - **Patients** find a doctor, book a slot, read their prescriptions, order medicines and book lab tests.
 - **Doctors** run their daily queue and write prescriptions.
@@ -50,8 +52,8 @@ Ports:
 ### 1. Start the database
 
 ```bash
-git clone https://gitlab.com/<you>/medicare-<yourname>.git
-cd medicare-<yourname>
+git clone https://github.com/S1dSharma04/Medicare-sid.git
+cd Medicare-sid
 docker compose up -d
 ```
 
@@ -260,7 +262,7 @@ The full API is in [docs/api.md](docs/api.md) and the schema in [docs/er-diagram
 
 `render.yaml` describes a free deployment on [Render](https://render.com): one web service and one PostgreSQL 16 database. In production the API also serves the built frontend, so the site and its API share one URL and need no CORS setup.
 
-1. Push this repo to GitLab (or GitHub). Render can deploy from either.
+1. Push this repo to GitHub.
 2. In Render, choose **New**, then **Blueprint**, pick the repo, and click **Apply**. The first build takes a few minutes.
 3. Seed the database once from your machine:
    1. In Render, open `medicare-db`, then **Connect**, and copy the **External Database URL**.
@@ -271,7 +273,7 @@ The full API is in [docs/api.md](docs/api.md) and the schema in [docs/er-diagram
       ```
 
       In PowerShell: `$env:DATABASE_URL = "<external url>?sslmode=require"; npm run db:seed; Remove-Item Env:DATABASE_URL`
-4. Open the service URL shown in Render (`https://<name>.onrender.com`).
+4. Open the service URL shown in Render. For this repo it is https://medicare-sid.onrender.com; a fork gets its own name.
 
 Things to know about the free plan:
 - The service sleeps after 15 minutes without traffic, so the first request after that takes about a minute.

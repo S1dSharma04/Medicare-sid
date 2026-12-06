@@ -7,7 +7,7 @@ databases:
 
 services:
   - type: web
-    name: medicare
+    name: medicare-sid
     runtime: node
     plan: free
     # NODE_ENV=production makes npm skip devDependencies, and vite and the prisma CLI are both dev-only
